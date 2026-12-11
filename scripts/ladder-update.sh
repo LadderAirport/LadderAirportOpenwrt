@@ -342,6 +342,11 @@ install_pkg() {
 	fi
 	old=$(opkg_version "$pkg")
 	if [ "$force" -eq 0 ] && [ "$old" = "$ver" ]; then
+		# opkg status also lists packages whose postinst has not completed.
+		if opkg status "$pkg" | grep -q '^Status: .* unpacked$'; then
+			opkg configure "$pkg"
+			did_install=1
+		fi
 		return 0
 	fi
 	if [ "$force" -eq 1 ] && [ "$old" = "$ver" ]; then
