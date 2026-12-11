@@ -26,10 +26,12 @@ check-src:
 		echo "missing $(LADDER_SRC)/agent/go.mod — run: make sync-submodule"; \
 		exit 1; \
 	}
-	@test -d "$(LADDER_SRC)/agent/sing-box" || { \
-		echo "missing sing-box under submodule — run: make sync-submodule"; \
-		exit 1; \
-	}
+	@for dep in sing-box frp; do \
+		test -f "$(LADDER_SRC)/agent/$$dep/go.mod" || { \
+			echo "missing agent/$$dep/go.mod — run: make sync-submodule"; \
+			exit 1; \
+		}; \
+	done
 	@test -d "$(LADDER_SRC)/pkg" -a -d "$(LADDER_SRC)/proto" || { \
 		echo "missing pkg/ or proto/ under $(LADDER_SRC)"; \
 		exit 1; \
