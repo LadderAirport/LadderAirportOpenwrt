@@ -31,17 +31,16 @@ cd LadderAirportOpenwrt && make sync-submodule
 
 ## 安装（Release 软件源）
 
-1. 在 [Releases](https://github.com/LadderAirport/LadderAirportOpenwrt/releases) 找到对应架构（路由器 `opkg print-architecture` 或看固件 arch）。
-2. 添加自定义源（示例用完整 feed 归档解压后的 HTTP 目录，或单架构包 URL）：
+在路由器上运行 `opkg print-architecture` 确认架构，从 [Releases](https://github.com/LadderAirport/LadderAirportOpenwrt/releases) 下载归档并解压到 Web 服务器。软件源地址应当指向含有 `Packages.gz` 和 `.ipk` 的目录。以 `x86_64` 为例：
 
-```bash
-# 查看本机架构
-opkg print-architecture
+| 下载文件 | 解压目录对应的 URL | `/etc/opkg/customfeeds.conf` 中添加的行 |
+| --- | --- | --- |
+| `ladderairport-openwrt-feed.tar.gz`（全部架构） | `https://example.com/feeds/` | `src/gz ladderairport https://example.com/feeds/x86_64/ladderairport` |
+| `x86_64.tar.gz`（单架构） | `https://example.com/feeds/` | `src/gz ladderairport https://example.com/feeds/ladderairport` |
 
-# 示例：把 release 里的 <arch>.tar.gz 解到某 HTTP 目录后
-# /etc/opkg/customfeeds.conf
-src/gz ladderairport https://example.com/ladderairport/x86_64
+将示例域名和目录替换为实际地址，选择对应的一行保存后，在路由器上运行：
 
+```sh
 opkg update
 opkg install ladder-agent luci-app-ladder-agent
 ```
