@@ -323,6 +323,7 @@ return view.extend({
 
 	render: function (data) {
 		var view = this;
+		var readOnly = !L.hasViewPermission();
 		var banner = E('div', { 'id': 'ladder-agent-status-error' });
 		var body = E('div', { 'id': 'ladder-agent-status-body' });
 
@@ -360,22 +361,27 @@ return view.extend({
 				}, [_('Refresh')]),
 				E('button', {
 					'class': 'btn cbi-button cbi-button-apply',
+					'disabled': readOnly || null,
 					'click': ui.createHandlerFn(view, function () { return act('start'); })
 				}, [_('Start')]),
 				E('button', {
 					'class': 'btn cbi-button cbi-button-negative',
+					'disabled': readOnly || null,
 					'click': ui.createHandlerFn(view, function () { return act('stop'); })
 				}, [_('Stop')]),
 				E('button', {
 					'class': 'btn cbi-button cbi-button-action',
+					'disabled': readOnly || null,
 					'click': ui.createHandlerFn(view, function () { return act('restart'); })
 				}, [_('Restart')]),
 				E('button', {
 					'class': 'btn cbi-button cbi-button-save',
+					'disabled': readOnly || null,
 					'click': ui.createHandlerFn(view, function () { return act('enable'); })
 				}, [_('Enable on boot')]),
 				E('button', {
 					'class': 'btn cbi-button',
+					'disabled': readOnly || null,
 					'click': ui.createHandlerFn(view, function () { return act('disable'); })
 				}, [_('Disable on boot')])
 			])
