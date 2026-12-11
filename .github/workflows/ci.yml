@@ -51,9 +51,7 @@ jobs:
           set -euo pipefail
           git submodule update --init LadderAirport
           git -C LadderAirport submodule update --init agent/frp agent/sing-box
-          test -f LadderAirport/agent/go.mod
-          test -d LadderAirport/agent/sing-box
-          test -d LadderAirport/agent/frp
+          make check-src
 
       - name: Resolve package version
         id: ver
