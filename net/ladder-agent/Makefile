@@ -116,6 +116,9 @@ define Build/Compile
 	# Linux does not pass -checklinkname=0. That flag is for GOOS=android,
 	# where github.com/wlynxg/anet linknames net.zoneCache.
 	#
+	# Read the tag in the source checkout. Its submodule gitfile cannot
+	# resolve relative to the copied SDK build directory.
+	#
 	# Four dollar signs. This define is expanded once while the stamp
 	# recipe is generated, then again when Make runs the recipe. Two
 	# signs leave a single dollar, which CI's V=s (OpenWrt verbosity)
@@ -123,7 +126,8 @@ define Build/Compile
 	# and the git command substitution is dropped.
 	( \
 		set -eu; \
-		SINGBOX_VER=$$$$(git -C "$(PKG_BUILD_DIR)/agent/sing-box" describe --tags 2>/dev/null | sed 's/^v//' || echo unknown); \
+		SINGBOX_VER=$$$$(git -C "$(LADDER_SRC)/agent/sing-box" --git-dir=.git describe --tags 2>/dev/null || echo unknown); \
+		SINGBOX_VER=$$$${SINGBOX_VER#v}; \
 		LADDER_GO_LINE=$$$$(sh $(LADDER_PKG_DIR)/scripts/ensure-host-go.sh "$(PKG_BUILD_DIR)/agent/go.mod" "$(if $(DL_DIR),$(DL_DIR),$(PKG_BUILD_DIR))/ladder-go"); \
 		LADDER_GO="$$$${LADDER_GO_LINE%% *}"; \
 		LADDER_GOROOT="$$$${LADDER_GO_LINE#* }"; \
