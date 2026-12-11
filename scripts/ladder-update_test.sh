@@ -173,6 +173,11 @@ status)
 		cat "$STATE/status/\$1"
 	fi
 	;;
+configure)
+	printf '%s\n' "\$1" >>"$STATE/configure.log"
+	[ "\${MOCK_CONFIGURE_FAIL:-}" != 1 ] || exit 1
+	sed -i 's/ unpacked\$/ installed/' "$STATE/status/\$1"
+	;;
 install)
 	printf '%s\n' "\$*" >>"$STATE/install.log"
 	ipk=\$1
@@ -250,7 +255,7 @@ write_status() {
 	cat >"$STATE/status/$pkg" <<EOF
 Package: $pkg
 Version: $ver
-Status: install user installed
+Status: install user ${3:-installed}
 EOF
 }
 
@@ -401,6 +406,24 @@ integration_cases() {
 	check "skip does not reinstall" test ! -s "$STATE/install.log"
 	check "skip does not restart" test ! -s "$STATE/init.log"
 	check "skip message" grep -q '跳过安装' "$out"
+
+	write_status luci-app-ladder-agent 0.16.0-2 unpacked
+	if MOCK_CONFIGURE_FAIL=1 launch >"$out" 2>"$base/err"; then
+		bad "failed configuration must fail the update"
+	else
+		ok "failed configuration must fail the update"
+	fi
+	check "failed configuration does not restart" test ! -s "$STATE/init.log"
+	: >"$STATE/configure.log"
+	if launch >"$out"; then
+		ok "retry unfinished LuCI configuration"
+	else
+		bad "retry unfinished LuCI configuration"
+	fi
+	check "configures the unpacked package only" test "$(cat "$STATE/configure.log")" = luci-app-ladder-agent
+	check "unpacked package reaches installed state" grep -qx 'Status: install user installed' "$STATE/status/luci-app-ladder-agent"
+	check "configuration does not reinstall either package" test ! -s "$STATE/install.log"
+	check "successful configuration restarts service" grep -qx restart "$STATE/init.log"
 
 	if launch --drop-opkg >"$out"; then
 		ok "drop-opkg run"
