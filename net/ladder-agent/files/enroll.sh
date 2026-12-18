@@ -35,10 +35,12 @@ fi
 	exit 1
 }
 
-TMPDIR="${TMPDIR:-/tmp}"
-REQ="$TMPDIR/ladder-agent-enroll-req.$$"
-RESP="$TMPDIR/ladder-agent-enroll-resp.$$"
-trap 'rm -f "$REQ" "$RESP"' EXIT
+# The response contains the long-lived control token.
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/ladder-agent-enroll.XXXXXX")
+trap 'rm -rf "$workdir"' EXIT
+trap 'exit 1' HUP INT TERM
+REQ="$workdir/request.json"
+RESP="$workdir/response.json"
 
 printf '{"node_id":"%s"}' "$NODE_ID" >"$REQ"
 
