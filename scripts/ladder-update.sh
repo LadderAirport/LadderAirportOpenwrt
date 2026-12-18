@@ -321,10 +321,10 @@ service_status() {
 	fi
 }
 
-install_pkg() {
+verified_ipk() {
 	pkg=$1
 	packages_file=$2
-	ver=$(index_field "$pkg" Version "$packages_file")
+	ver=$3
 	fn=$(index_field "$pkg" Filename "$packages_file")
 	sum=$(index_field "$pkg" SHA256sum "$packages_file")
 	[ -n "$ver" ] || die "Packages 索引里没有 ${pkg} 的 Version"
@@ -340,6 +340,13 @@ install_pkg() {
 	if [ "$got" != "$want" ]; then
 		die "${fn} 的 SHA256 与 Packages 索引不符"
 	fi
+	printf '%s\n' "$ipk"
+}
+
+install_pkg() {
+	pkg=$1
+	ipk=$2
+	ver=$3
 	old=$(opkg_version "$pkg")
 	if [ "$force" -eq 0 ] && [ "$old" = "$ver" ]; then
 		return 0
@@ -475,8 +482,10 @@ main() {
 	fi
 
 	did_install=0
-	install_pkg ladder-agent "$packages_file"
-	install_pkg luci-app-ladder-agent "$packages_file"
+	agent_ipk=$(verified_ipk ladder-agent "$packages_file" "$new_agent")
+	luci_ipk=$(verified_ipk luci-app-ladder-agent "$packages_file" "$new_luci")
+	install_pkg ladder-agent "$agent_ipk" "$new_agent"
+	install_pkg luci-app-ladder-agent "$luci_ipk" "$new_luci"
 
 	if [ -n "$cfg_hash" ]; then
 		now_hash=$(file_sha256 "$cfg")

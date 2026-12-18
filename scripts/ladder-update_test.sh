@@ -429,6 +429,19 @@ integration_cases() {
 	check "bad sha256 message" grep -q 'SHA256' "$base/err"
 	check "bad sha256 installs nothing" test ! -s "$STATE/install.log"
 
+	# A valid agent followed by a damaged LuCI package must also install nothing.
+	printf 'damaged\n' >>"$feed/luci-app-ladder-agent_0.16.0-2_all.ipk"
+	tar -czf "$base/bad.tar.gz" -C "$base/feed" .
+	write_status ladder-agent 0.15.12-2
+	if MOCK_BAD_TAR=1 launch >"$out" 2>"$base/err"; then
+		bad "damaged LuCI package must fail"
+	else
+		ok "damaged LuCI package must fail"
+	fi
+	check "diagnoses damaged LuCI package" grep -q 'luci-app-ladder-agent_.*SHA256' "$base/err"
+	check "damaged LuCI package leaves agent installed at its old version" grep -qx 'Version: 0.15.12-2' "$STATE/status/ladder-agent"
+	check "damaged LuCI package installs nothing" test ! -s "$STATE/install.log"
+
 	: >"$STATE/curl.log"
 	if launch --arch x86_64 v0.16.0-2 >"$out"; then
 		ok "explicit version and arch"
