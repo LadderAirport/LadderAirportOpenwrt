@@ -159,11 +159,13 @@ function serviceAction(action) {
 
 function controlModeLabel(st) {
 	if (st.uplink)
-		return st.uplink_serve_grpc ? _('uplink + gRPC') : _('uplink（Agent WebSocket 长连接）');
+		return st.uplink_ws ? _('uplink（WebSocket + HTTP）') : _('uplink（HTTP 轮询）');
 	return _('push（Panel 拨号 gRPC）');
 }
 
 function controlModeDescr(st) {
+	if (st.uplink && !st.uplink_ws)
+		return _('节点通过 HTTP 上报状态、获取配置并轮询待执行命令。');
 	if (st.uplink)
 		return _('节点主动建立 WebSocket 长连接，断线时回退到 HTTP 上报和拉配置。');
 	return _('Panel 拨号用。NAT 时填映射后的公网/VPN 地址与外部 gRPC 端口。');
@@ -233,7 +235,7 @@ function renderStatus(st) {
 		kv(_('控制模式'), controlModeLabel(st)),
 		kv(_('Panel URL'), dash(st.panel_url)),
 		kv(_('节点 ID'), dash(st.node_id)),
-		kv(_('gRPC 监听'), dash(st.listen)),
+		kv(_('gRPC 监听配置'), (!st.uplink || st.uplink_serve_grpc) ? dash(st.listen) : _('未启用')),
 		kv(_('上报地址'), dash(st.report_address)),
 		kv(_('本机出口'), st.egress_interface ? st.egress_interface : _('跟随 Panel')),
 		kv(_('已绑定接口'), dash(st.applied_bind)),
