@@ -132,7 +132,11 @@ jobs:
           done
           cp scripts/ladder-update.sh ladder-update.sh
           chmod +x ladder-update.sh
-          sha256sum ladderairport-openwrt-feed.tar.gz MANIFEST.txt per-arch/*.tar.gz ladder-update.sh > SHA256SUMS.txt
+          # GitHub Release assets are downloaded by basename.
+          {
+            sha256sum ladderairport-openwrt-feed.tar.gz MANIFEST.txt ladder-update.sh
+            (cd per-arch && sha256sum *.tar.gz)
+          } > SHA256SUMS.txt
           ls -la dist per-arch ladderairport-openwrt-feed.tar.gz ladder-update.sh
 
       - name: Create GitHub Release
