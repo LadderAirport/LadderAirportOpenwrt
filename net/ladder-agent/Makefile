@@ -6,7 +6,7 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=ladder-agent
 # Feed repack counter only. client_version is $(PKG_VERSION)-r$(PKG_RELEASE),
 # for example 0.15.12-r2. It is not part of the core version.
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 # Main monorepo is a git submodule at <feed>/LadderAirport (see .gitmodules).
 LADDER_SRC ?= $(shell \
@@ -152,6 +152,9 @@ define Package/ladder-agent/install
 
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./files/ladder-agent.init $(1)/etc/init.d/ladder-agent
+
+	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface
+	$(INSTALL_BIN) ./files/ladder-agent.hotplug $(1)/etc/hotplug.d/iface/95-ladder-agent
 
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./files/ladder-agent.config $(1)/etc/config/ladder-agent

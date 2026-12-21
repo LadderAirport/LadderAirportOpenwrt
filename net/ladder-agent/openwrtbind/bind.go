@@ -53,6 +53,15 @@ var noBindType = map[string]bool{
 	"urltest":  true,
 }
 
+// noBindDNSType are sing-box DNS server types that do not accept bind_interface.
+var noBindDNSType = map[string]bool{
+	"local":  true,
+	"hosts":  true,
+	"fakeip": true,
+	"rcode":  true,
+	"dhcp":   true,
+}
+
 // ParseDump parses `ubus call network.interface dump`.
 func ParseDump(data []byte) ([]Logical, error) {
 	var dump struct {
@@ -285,6 +294,36 @@ func RewriteConfig(configJSON string, logical []Logical, override string) (strin
 			if next != "" && next != cur {
 				ob["bind_interface"] = next
 				notes = append(notes, fmt.Sprintf("outbound %s bind_interface %s -> %s", tag, cur, next))
+			}
+		}
+	}
+	if dnsObj, ok := doc["dns"].(map[string]any); ok {
+		if servers, ok := dnsObj["servers"].([]any); ok {
+			for _, item := range servers {
+				srv, ok := item.(map[string]any)
+				if !ok {
+					continue
+				}
+				tag, _ := srv["tag"].(string)
+				typ, _ := srv["type"].(string)
+				if target != "" {
+					if noBindDNSType[typ] {
+						continue
+					}
+					if setString(srv, "bind_interface", target) {
+						notes = append(notes, fmt.Sprintf("dns %s bind_interface=%s", tag, target))
+					}
+					continue
+				}
+				cur, ok := srv["bind_interface"].(string)
+				if !ok || strings.TrimSpace(cur) == "" {
+					continue
+				}
+				next := Resolve(cur, logical)
+				if next != "" && next != cur {
+					srv["bind_interface"] = next
+					notes = append(notes, fmt.Sprintf("dns %s bind_interface %s -> %s", tag, cur, next))
+				}
 			}
 		}
 	}

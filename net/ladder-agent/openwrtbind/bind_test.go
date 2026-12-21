@@ -217,6 +217,85 @@ func TestRewriteOverrideWithoutUbus(t *testing.T) {
 	assertBind(t, out, "direct", "wan")
 }
 
+func TestRewriteDNSServersRemapAndOverride(t *testing.T) {
+	src := `{
+		"dns": {
+			"servers": [
+				{"type": "https", "tag": "doh-ali", "server": "223.5.5.5", "bind_interface": "wan"},
+				{"type": "udp", "tag": "udp-dnspod", "server": "119.29.29.29", "bind_interface": "eth0.2"},
+				{"type": "local", "tag": "local"},
+				{"type": "fakeip", "tag": "fakeip"}
+			]
+		},
+		"outbounds": [
+			{"type": "direct", "tag": "direct", "bind_interface": "wan"}
+		]
+	}`
+	logical := []Logical{
+		{Name: "wan", Device: "eth0.2", L3Device: "ccmni3", Up: true},
+	}
+
+	// Remap mode: rewrites Panel-stored logical names on both outbounds and DNS servers.
+	out, note, err := RewriteConfig(src, logical, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(note, "dns doh-ali bind_interface wan -> ccmni3") {
+		t.Fatalf("unexpected note = %q", note)
+	}
+	assertBind(t, out, "direct", "ccmni3")
+	assertDNSBind(t, out, "doh-ali", "ccmni3")
+	assertDNSBind(t, out, "udp-dnspod", "ccmni3")
+	assertDNSBind(t, out, "local", "")
+	assertDNSBind(t, out, "fakeip", "")
+
+	// Idempotent on second pass.
+	again, note2, err := RewriteConfig(out, logical, "")
+	if err != nil || again != out || note2 != "" {
+		t.Fatalf("remap not idempotent note=%q err=%v", note2, err)
+	}
+
+	// Override mode: forces dialer DNS servers while skipping local/fakeip.
+	overrideLogical := []Logical{
+		{Name: "wwan", Device: "ccmni", L3Device: "ccmni5", Up: true},
+	}
+	over, note3, err := RewriteConfig(src, overrideLogical, "wwan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(note3, "dns doh-ali bind_interface=ccmni5") {
+		t.Fatalf("unexpected override note = %q", note3)
+	}
+	assertBind(t, over, "direct", "ccmni5")
+	assertDNSBind(t, over, "doh-ali", "ccmni5")
+	assertDNSBind(t, over, "udp-dnspod", "ccmni5")
+	assertDNSBind(t, over, "local", "")
+	assertDNSBind(t, over, "fakeip", "")
+}
+
+func assertDNSBind(t *testing.T, config, tag, want string) {
+	t.Helper()
+	var doc struct {
+		DNS struct {
+			Servers []map[string]any `json:"servers"`
+		} `json:"dns"`
+	}
+	if err := json.Unmarshal([]byte(config), &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, srv := range doc.DNS.Servers {
+		if srv["tag"] != tag {
+			continue
+		}
+		got, _ := srv["bind_interface"].(string)
+		if got != want {
+			t.Fatalf("dns %s bind_interface = %q, want %q", tag, got, want)
+		}
+		return
+	}
+	t.Fatalf("dns server %s not found", tag)
+}
+
 func assertBind(t *testing.T, config, tag, want string) {
 	t.Helper()
 	var doc struct {

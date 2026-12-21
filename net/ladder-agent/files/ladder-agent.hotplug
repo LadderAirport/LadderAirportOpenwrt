@@ -1,0 +1,25 @@
+#!/bin/sh
+# Restart ladder-agent when a bound logical interface comes up on a new L3 device
+# (e.g. cellular mipc ccmni1 -> ccmni3 or PPPoE reconnect).
+[ "$ACTION" = "ifup" ] || [ "$ACTION" = "ifupdate" ] || exit 0
+[ -n "$INTERFACE" ] && [ -n "$DEVICE" ] || exit 0
+
+enabled="$(uci -q get ladder-agent.main.enabled 2>/dev/null)"
+[ "$enabled" = "1" ] || exit 0
+pidof ladder-agent >/dev/null 2>&1 || exit 0
+
+data_dir="$(uci -q get ladder-agent.main.data_dir 2>/dev/null)"
+[ -n "$data_dir" ] || data_dir="/var/lib/ladder-agent"
+state_file="/var/run/ladder-agent-iface-${INTERFACE}"
+prev="$(cat "$state_file" 2>/dev/null || true)"
+[ "$prev" = "$DEVICE" ] && exit 0
+printf '%s\n' "$DEVICE" > "$state_file"
+
+# Only restart if this logical interface is referenced by UCI override or saved config.
+override="$(uci -q get ladder-agent.main.egress_interface 2>/dev/null)"
+current="$data_dir/current.json"
+if [ "$override" = "$INTERFACE" ] || \
+   ([ -f "$current" ] && grep -q "\"bind_interface\":\"$INTERFACE\"\|\"default_interface\":\"$INTERFACE\"" "$current" 2>/dev/null); then
+	logger -t ladder-agent "interface $INTERFACE L3 device changed (${prev:-none} -> $DEVICE), restarting"
+	/etc/init.d/ladder-agent restart >/dev/null 2>&1 &
+fi
