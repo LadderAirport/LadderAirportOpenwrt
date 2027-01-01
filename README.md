@@ -162,7 +162,7 @@ ipk 外壳版本和二进制里的核心版本分开注入，不再把去掉 `v`
 - **包名 / feed 名**：`ladder-agent`、`luci-app-ladder-agent` / `ladderairport`
 - **架构**：`aarch64_cortex-a53`、`aarch64_generic`、`arm_cortex-a7`、`arm_cortex-a9`、`mipsel_24kc` 与 `x86_64`，`fail-fast: false`，并发上限 8
 - **触发**：push/PR → CI artifacts；推送 `v*` tag → 聚合 feed 并发布 GitHub Release（feed 归档、各架构 `*.tar.gz`、`SHA256SUMS.txt`、`MANIFEST.txt`、`ladder-update.sh`）。`SHA256SUMS.txt` 含 feed 归档和每个架构包
-- **上游跟踪**：[`bump-upstream.yml`](.github/workflows/bump-upstream.yml) 每天读取 [LadderAirport](https://github.com/LadderAirport/LadderAirport) 最新 Release。submodule 未到该 tag、且不是比该 tag 更新的提交时，自动开 bump PR。可选 secret `UPSTREAM_BUMP_TOKEN` 让这个 PR 直接触发 CI；未配置时工作流用默认 token 开 PR，并再 `workflow_dispatch` 一次 `ci.yml`（默认 token 创建的 PR 不会触发其它 workflow）
+- **升级上游**：进入 `LadderAirport/` 切到主仓新的 Release tag，提交 submodule 指针；核心版本变化时把 `PKG_RELEASE` 重置为 1，再推送 `v*` tag 发布
 - **签名（可选）**：仓库 secret `KEY_BUILD`（usign）
 
 构建 tags 与主仓一致：`with_quic,with_utls`；`GOTOOLCHAIN=auto` 以匹配主仓 `go 1.26.x`。
@@ -192,7 +192,6 @@ scripts/ladder-update.sh       # 路由器上一键安装 / 升级
 .github/workflows/
   ci.yml
   release.yml
-  bump-upstream.yml
 ```
 
 ## 出口接口
